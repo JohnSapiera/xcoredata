@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AGENT LOGIN</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #01080b;
+            color: #00f3ff;
+            font-family: 'Share Tech Mono', monospace;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 350px;
+            width: 100%;
+            background: #051014;
+            border: 1px solid #00f3ff;
+            padding: 40px;
+            border-radius: 8px;
+        }
+        h2 { text-align: center; margin-bottom: 30px; letter-spacing: 2px; }
+        input {
+            width: 100%; padding: 14px; background: #000; border: 1px solid #1a2f37;
+            color: #05ffa1; font-family: monospace; font-size: 16px; text-align: center;
+            margin-bottom: 20px; border-radius: 4px;
+        }
+        input:focus { border-color: #00f3ff; outline: none; }
+        button {
+            width: 100%; padding: 14px; background: #00f3ff; color: #000; border: none;
+            font-weight: bold; font-family: monospace; font-size: 14px; cursor: pointer;
+            border-radius: 4px;
+        }
+        button:hover { background: #05ffa1; }
+        .status { margin-top: 20px; text-align: center; font-size: 12px; color: #5c7882; }
+        .error { color: #ff003c; }
+        .success { color: #05ffa1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🔐 AGENT LOGIN</h2>
+        <input type="password" id="secretKey" placeholder="Enter 4-digit secret key" maxlength="4">
+        <button id="loginBtn">AUTHORIZE</button>
+        <div id="status" class="status">Enter your secret key</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // ⚠️ PALITAN ANG MGA ITO NG IYONG SUPABASE CREDENTIALS ⚠️
+        const SUPABASE_URL = "https://YOUR_PROJECT.supabase.co";
+        const SUPABASE_ANON_KEY = "YOUR_ANON_KEY";
+        
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        document.getElementById('loginBtn').onclick = async () => {
+            const key = document.getElementById('secretKey').value.trim();
+            const statusDiv = document.getElementById('status');
+            
+            if (!key || key.length !== 4) {
+                statusDiv.innerHTML = '<span class="error">Enter 4-digit secret key</span>';
+                return;
+            }
+            
+            statusDiv.innerHTML = 'Authenticating...';
+            
+            try {
+                const { data, error } = await supabase
+                    .from('agents')
+                    .select('agentName')
+                    .eq('secretKey', key)
+                    .eq('status', true)
+                    .single();
+                
+                if (error || !data) {
+                    statusDiv.innerHTML = '<span class="error">Invalid secret key</span>';
+                    return;
+                }
+                
+                localStorage.setItem("cia_agent", data.agentName);
+                localStorage.setItem("agent", data.agentName);
+                localStorage.setItem("agent_verified", "true");
+                
+                statusDiv.innerHTML = `<span class="success">Welcome, ${data.agentName}!</span>`;
+                setTimeout(() => window.location.href = "dashboard.html", 1000);
+            } catch (err) {
+                statusDiv.innerHTML = '<span class="error">Connection error</span>';
+            }
+        };
+        
+        document.getElementById('secretKey').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') document.getElementById('loginBtn').click();
+        });
+    </script>
+</body>
+</html>
